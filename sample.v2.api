@@ -1,0 +1,44 @@
+# GLOBAL_HEADERS
+Content-Type: application/json
+X-Mock: true
+
+
+# DIRECTIVES
+@file-root ./users
+@state enabled
+@log true
+
+
+# VARIABLES
+fallbackMessage = "not found"
+minId = 1
+maxId = 3
+
+
+
+GET /api/users/{id}
+Accept: application/json
+200 id in [{minId},{maxId}]
+@file user-{id}.json
+
+400 id not number
+{
+    "error": "invalid id format"
+}
+
+404
+{
+    "error": "{fallbackMessage}"
+}
+
+
+
+PUT /api/users/{id}
+Accept: application/json
+200 id exists
+@file update-success.json
+
+404
+{
+    "error": "cannot update non-existing user"
+}
