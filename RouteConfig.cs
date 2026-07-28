@@ -17,13 +17,7 @@ public class RouteConfig
     public int ErrorStatusCode { get; set; } = 500;
 
 
-    public void SetHeaders(HttpContext ctx)
-    {
-        foreach (var header in Headers)
-        {
-            ctx.Response.Headers[header.Key] = header.Value;
-        }
-    }
+
     public string? ResolveFile(Dictionary<string, string> parameters)
     {
         var basePath = Directory.GetCurrentDirectory(); 

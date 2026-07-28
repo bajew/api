@@ -1,0 +1,23 @@
+# GLOBAL_HEADERS
+Content-Type: application/json
+X-Project: MockAPI
+X-Env: Dev
+
+# DIRECTIVES
+@default-port 5050
+@scan-folder ./api
+@log true
+
+# VARIABLES
+projectName = "User Management Mock"
+author = "Dmitri"
+version = "1.0.0"
+
+This project simulates the User Management REST API.
+It is used to test the frontend before the backend team
+finishes database integration.
+
+Use:
+    api            → start server with default port
+    api 8080       → override port
+    api reload     → reload all resource files

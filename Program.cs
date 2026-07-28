@@ -19,7 +19,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-app.Map("/api/{**path}", (HttpContext ctx, ConcurrentDictionary<string, RouteConfig> store) =>
+app.Map("/api/{**path}", (HttpContext ctx, ProjectConfig project, ConcurrentDictionary<string, RouteConfig> store) =>
 {
     var path = ctx.Request.Path.Value?.TrimStart('/') ?? "";
     var method = ctx.Request.Method;
@@ -33,6 +33,7 @@ app.Map("/api/{**path}", (HttpContext ctx, ConcurrentDictionary<string, RouteCon
     var parameters = match.Parameters;
 
     //Set Response Headers
+    project.SetHeaders(ctx);
     config.SetHeaders(ctx);
 
     //Resolve [Files]

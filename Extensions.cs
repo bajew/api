@@ -6,9 +6,13 @@ namespace api;
 
 public static class RouteLoaderExtensions
 {
+
     public static IServiceCollection AddApiRoutes(this IServiceCollection services)
     {
-        var folderPath = Directory.GetCurrentDirectory();
+        var projectConfig = ProjectConfigLoader.Load("api.settings");
+
+
+        var folderPath = projectConfig.ScanFolder;
         var routeStore = new ConcurrentDictionary<string, RouteConfig>();
         var loader = new RouteConfigLoader();
 
@@ -56,7 +60,24 @@ public static class RouteLoaderExtensions
 
         });
 
+        services.AddSingleton(projectConfig);
         services.AddSingleton(routeStore);
         return services;
+    }
+
+
+    public static void SetHeaders(this ProjectConfig cfg, HttpContext ctx)
+    {
+        foreach (var header in cfg.GlobalHeaders)
+        {
+            ctx.Response.Headers[header.Key] = header.Value;
+        }
+    }
+    public static void SetHeaders(this RouteConfig cfg, HttpContext ctx)
+    {
+        foreach (var header in cfg.Headers)
+        {
+            ctx.Response.Headers[header.Key] = header.Value;
+        }
     }
 }
