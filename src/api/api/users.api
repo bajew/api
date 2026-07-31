@@ -1,0 +1,11 @@
+GET /api/users/{id}
+Content-Type: application/json
+
+200 id=1 file
+users/1.json
+
+200 id=2 file
+users/2.json
+
+404
+{"error": "user not found"}

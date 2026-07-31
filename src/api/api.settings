@@ -1,0 +1,15 @@
+Content-Type: application/json
+X-Project: MockAPI
+X-Env: Dev
+
+default-port    5050
+scan-folder     ./api
+file-root       ./responses
+log             true
+
+projectName = "User Management Mock"
+author      = "Dmitri"
+version     = "1.0.0"
+
+This mock server simulates the User Management REST API.
+It is used to test the frontend before backend integration.
