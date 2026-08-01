@@ -4,8 +4,19 @@ Content-Type: application/json
 200 id=1 file
 users/1.json
 
+
 200 id=2 file
 users/2.json
+
+
+200 id=3
+{"id":3,"user":"carl"}
+
+
+
+200 id=4
+{"id":4,"user":"dick"}
+
 
 404
 {"error": "user not found"}
