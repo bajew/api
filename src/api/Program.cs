@@ -480,9 +480,10 @@ public class RouteEngine
 
             var m = Regex.Match(list, @"
 
-\[(.*?)\]
+            \[(.*?)\]
 
-");
+            ");
+
             if (!m.Success)
                 return false;
 

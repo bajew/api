@@ -1,722 +1,304 @@
-\# \*\*API Mock Server Specification (Version 1.1)\*\*
 
+# API DSL Specification  
+Version 1.0  
+Author: Dmitri
 
+Diese Spezifikation beschreibt die vollständige Syntax, Semantik und Regeln der
+API‑DSL, wie sie vom Mock‑API‑Server interpretiert wird. Sie definiert das Format
+von `api.settings`, `.api`‑Dateien, die Regeln für Varianten, Conditions,
+File‑Varianten, Body‑Parsing, Variablen, Hot‑Reload und Fehlerbehandlung.
 
-\*\*Author:\*\* Dmitri  
+---
 
-\*\*Purpose:\*\* Define a whitespace‑driven DSL and runtime behavior for a mock REST API server.
+# 1. Projektkonfiguration (`api.settings`)
 
+Die Datei `api.settings` enthält globale Einstellungen, Header, Variablen und
+eine optionale Projektbeschreibung.
 
+## 1.1 Struktur
 
-\\---
-
-
-
-\# \*\*1. File Types\*\*
-
-
-
-\## \*\*1.1 Project Settings File (`api.settings`)\*\*
-
-
-
-A single file located in the project root.  
-
-Defines global configuration, reusable variables, and project metadata.
-
-
-
-\## \*\*1.2 Resource Definition Files (`\\\*.api`)\*\*
-
-
-
-Each file defines one REST resource.  
-
-Contains multiple HTTP operations (GET, POST, PUT, DELETE, …).  
-
-Each operation may contain multiple response variants.
-
-
-
-\\---
-
-
-
-\# \*\*2. Top-Level Structure\*\*
-
-
-
-\## \*\*2.1 Structure of `api.settings`\*\*
-
-
-
+### Header  
+Format:
 ```
-
-GLOBAL\\\_HEADERS
-
-DIRECTIVES
-
-VARIABLES
-
-
-
-FREE\\\_TEXT
-
-```
-
-
-
-Sections are distinguished \*\*only by separators\*\*, not keywords.
-
-
-
-\## \*\*2.2 Structure of `\\\*.api` resource files\*\*
-
-
-
-```
-
-METHOD PATH
-
-HEADERS
-
-STATUS \\\[CONDITION]
-
-BODY
-
-
-
-(blank line)
-
-
-
-METHOD PATH
-
-HEADERS
-
-STATUS \\\[CONDITION]
-
-BODY
-
-
-
-...
-
-```
-
-
-
-Whitespace defines block boundaries.
-
-
-
-\\---
-
-
-
-\# \*\*3. Line Types and Separators\*\*
-
-
-
-Each line type is identified by its separator.
-
-
-
-\## \*\*3.1 Headers\*\*
-
-
-
-```
-
 Key: Value
-
 ```
 
-
-
-Separator: colon  
-
-Meaning: HTTP header.
-
-
-
-\## \*\*3.2 Directives (only in `api.settings`)\*\*
-
-
-
+### Directives  
+Format:
+```
+directive value
 ```
 
-key   value
+Bekannte Directives:
+- `default-port <number>`
+- `scan-folder <path>`
+- `file-root <path>`
 
+### Variablen  
+Format:
 ```
-
-
-
-Separator: one or more spaces.  
-
-Meaning: project-level instruction.
-
-
-
-Examples:
-
-
-
-```
-
-default-port    5050
-
-scan-folder     ./api
-
-file-root       ./responses
-
-log             true
-
-```
-
-
-
-\## \*\*3.3 Variables\*\*
-
-
-
-```
-
 key = value
-
 ```
 
+### Beschreibung  
+Alles nach der ersten Zeile, die **weder** `:` **noch** `=` enthält, wird als
+Beschreibung interpretiert.
 
-
-Separator: equals.  
-
-Meaning: reusable variable.
-
-
-
-\## \*\*3.4 Conditions (only in `\\\*.api`)\*\*
-
-
-
-Conditions appear \*\*after the status code\*\* on the same line.
-
-
-
-Examples:
-
-
+## 1.2 Beispiel
 
 ```
-
-200 id=1
-
-200 id in \\\[1,2,3]
-
-200 file
-
-400 id not number
-
-```
-
-
-
-\### \*\*Special Condition: `file`\*\*
-
-
-
-If the condition is exactly `file`, the \*\*body is interpreted as a filename\*\*, not JSON.
-
-
-
-Example:
-
-
-
-```
-
-200 file
-
-users/1.json
-
-```
-
-
-
-\## \*\*3.5 Bodies\*\*
-
-
-
-Body begins immediately after the status line and continues until:
-
-
-
-\* a blank line → end of variant
-
-\* two blank lines → end of request block
-
-
-
-\### \*\*Inline body\*\*
-
-
-
-```
-
-{
-
-&#x20;   "id": 1,
-
-&#x20;   "name": "alice"
-
-}
-
-```
-
-
-
-\### \*\*File body (new rule)\*\*
-
-
-
-```
-
-200 file
-
-users/1.json
-
-```
-
-
-
-The first line of the body is the filename.  
-
-The server loads the file content and uses it as the response body.
-
-
-
-\\---
-
-
-
-\# \*\*4. Whitespace Rules\*\*
-
-
-
-\## \*\*4.1 Inside a request block\*\*
-
-
-
-One blank line separates response variants.
-
-
-
-\## \*\*4.2 Between request blocks\*\*
-
-
-
-Two blank lines separate different METHOD/PATH blocks.
-
-
-
-\## \*\*4.3 Inside `api.settings`\*\*
-
-
-
-Blank lines have no semantic meaning except separating free text.
-
-
-
-\\---
-
-
-
-\# \*\*5. Data Model\*\*
-
-
-
-\## \*\*5.1 ProjectConfig\*\*
-
-
-
-```
-
-GlobalHeaders: Dictionary<string,string>
-
-Directives: Dictionary<string,string>
-
-Variables: Dictionary<string,string>
-
-Description: string
-
-```
-
-
-
-\## \*\*5.2 ResourceConfig\*\*
-
-
-
-```
-
-ResourceName: string
-
-Operations: List<OperationConfig>
-
-```
-
-
-
-\## \*\*5.3 OperationConfig\*\*
-
-
-
-```
-
-Method: string
-
-Path: string
-
-Variants: List<ResponseVariant>
-
-```
-
-
-
-\## \*\*5.4 ResponseVariant\*\*
-
-
-
-```
-
-StatusCode: int
-
-Condition: string? (optional)
-
-Headers: Dictionary<string,string>
-
-Body: string? (inline JSON)
-
-FileName: string? (if condition == "file")
-
-```
-
-
-
-\\---
-
-
-
-\# \*\*6. Parsing Algorithm\*\*
-
-
-
-\## \*\*6.1 Parsing `api.settings`\*\*
-
-
-
-1\. Read file line-by-line.
-
-2\. Ignore comments (`#`) and empty lines.
-
-3\. If line contains `:` → header.
-
-4\. Else if line contains `=` → variable.
-
-5\. Else if line contains whitespace → directive.
-
-6\. After last variable block → remaining text is free description.
-
-
-
-\## \*\*6.2 Parsing `\\\*.api` resource files\*\*
-
-
-
-1\. Detect `METHOD PATH` line.
-
-2\. Read headers until encountering a non-header line.
-
-3\. Read status line.
-
-4\. Extract condition if present.
-
-5\. Read body until blank line.
-
-6\. If condition == `"file"` → first body line is filename.
-
-7\. If next line is blank → new variant.
-
-8\. If next two lines are blank → new request block.
-
-
-
-\\---
-
-
-
-\# \*\*7. Runtime Behavior\*\*
-
-
-
-\## \*\*7.1 Route Matching\*\*
-
-
-
-1\. Match HTTP method.
-
-2\. Match path using variable extraction (`{id}`, `{version}`, etc.).
-
-3\. Evaluate conditions:
-
-
-
-&#x20;  \* First matching condition wins.
-
-&#x20;  \* If no condition matches → use variant without condition.
-
-4\. If no variant matches → 404.
-
-
-
-\## \*\*7.2 Response Construction\*\*
-
-
-
-1\. Apply global headers from `api.settings`.
-
-2\. Apply operation headers.
-
-3\. Apply variant headers.
-
-4\. Substitute variables in:
-
-
-
-&#x20;  \* paths
-
-&#x20;  \* bodies
-
-&#x20;  \* file names
-
-5\. If condition == `"file"`:
-
-
-
-&#x20;  \* Load file content from the filename in the body
-
-&#x20;  \* Use file content as response body
-
-6\. Return status + body.
-
-
-
-\\---
-
-
-
-\# \*\*8. Command-Line Interface Specification\*\*
-
-
-
-\## \*\*8.1 Command Structure\*\*
-
-
-
-```
-
-api \\\[command] \\\[arguments]
-
-```
-
-
-
-\## \*\*8.2 Commands\*\*
-
-
-
-\### \*\*8.2.1 `api`\*\*
-
-
-
-Start server using `default-port` from `api.settings`.
-
-
-
-\### \*\*8.2.2 `api <port>`\*\*
-
-
-
-Start server on the specified port.
-
-
-
-Rules:
-
-
-
-\* `<port>` must be integer 1–65535.
-
-\* Overrides `default-port`.
-
-
-
-\### \*\*8.2.3 `api help`\*\*
-
-
-
-Display help text.
-
-
-
-Must include:
-
-
-
-\* command list
-
-\* usage examples
-
-\* short explanation of `api.settings` and `.api` files
-
-
-
-\### \*\*8.2.4 `api init`\*\*
-
-
-
-Initialize a new project.
-
-
-
-Creates:
-
-
-
-\* `api.settings` with default content
-
-\* `sample.api` with minimal resource definition
-
-
-
-Must not overwrite existing files.
-
-
-
-\\---
-
-
-
-\# \*\*9. Error Handling\*\*
-
-
-
-\* Missing METHOD/PATH → error
-
-\* Status code not integer → error
-
-\* File not found → skip variant, try next
-
-\* Duplicate headers → last wins
-
-\* Invalid separator → ignore line
-
-\* Unmatched route → 404
-
-\* Missing `default-port` when running `api` → error
-
-
-
-\\---
-
-
-
-\# \*\*10. Examples\*\*
-
-
-
-\## \*\*10.1 Example `api.settings`\*\*
-
-
-
-```
-
 Content-Type: application/json
-
-X-Project: MockAPI
-
-X-Env: Dev
-
-
 
 default-port    5050
-
 scan-folder     ./api
-
 file-root       ./responses
 
-log             true
+projectName = "Mock API"
 
-
-
-projectName = "User Management Mock"
-
-author      = "Dmitri"
-
-version     = "1.0.0"
-
-
-
-This mock server simulates the User Management REST API.
-
-It is used to test the frontend before backend integration.
-
+Dies ist ein Mock API Projekt.
 ```
 
+---
 
+# 2. API‑Dateien (`*.api`)
 
-\## \*\*10.2 Example `users.api`\*\*
+Eine `.api`‑Datei besteht aus mehreren **Request‑Blöcken**.
 
-
+## 2.1 Aufbau eines Request‑Blocks
 
 ```
+METHOD /path/{param}
+Header-Key: Header-Value
+Header-Key: Header-Value
 
+STATUS [CONDITION] [file]
+BODY
+```
+
+Zwischen Header‑Block und Varianten muss **eine Leerzeile** stehen.
+
+Zwischen Varianten müssen **eine oder zwei Leerzeilen** stehen.
+
+---
+
+# 3. METHOD/PATH
+
+Erlaubte Methoden:
+```
+GET, POST, PUT, DELETE, PATCH, HEAD, OPTIONS
+```
+
+Pfad kann Parameter enthalten:
+```
+/api/users/{id}
+```
+
+Parameter werden extrahiert und stehen als `routeParams` zur Verfügung.
+
+---
+
+# 4. Header
+
+Format:
+```
+Key: Value
+```
+
+Header enden, sobald eine Leerzeile folgt.
+
+Header können Variablen enthalten:
+```
+Content-Type: ${contentType}
+```
+
+---
+
+# 5. Varianten
+
+Eine Variante besteht aus:
+
+1. Statuszeile  
+2. Optionaler Condition  
+3. Optionalem `file`‑Flag  
+4. Body oder Dateiname
+
+## 5.1 Statuszeile
+
+Beispiele:
+```
+200
+200 id=1
+200 id=1 file
+404
+```
+
+## 5.2 Condition
+
+Erlaubte Formen:
+
+### Gleichheit
+```
+id=1
+```
+
+### Liste
+```
+id in [1,2,3]
+```
+
+### Nicht‑Zahl
+```
+id not number
+```
+
+### File‑Flag
+```
+200 id=1 file
+```
+
+→ `file` wird **nicht** Teil der Condition  
+→ `IsFile = true`
+
+## 5.3 File‑Varianten
+
+Format:
+```
+200 id=1 file
+users/1.json
+```
+
+Der Body wird aus der Datei geladen:
+
+- Pfad relativ zu `file-root`
+- Variablen und Route‑Parameter werden ersetzt
+
+---
+
+# 6. Body
+
+Der Body beginnt direkt nach der Statuszeile.
+
+Der Body endet bei:
+
+- neuer Statuszeile  
+- neuer METHOD/PATH‑Zeile  
+- zwei Leerzeilen  
+
+Body kann beliebigen Text enthalten (JSON, XML, Plaintext).
+
+---
+
+# 7. Variablen
+
+Variablen aus `api.settings` können im Body und in Headern verwendet werden:
+
+```
+${projectName}
+```
+
+Route‑Parameter können ebenfalls ersetzt werden:
+
+```
+{id}
+```
+
+---
+
+# 8. Routing
+
+## 8.1 Pfadmatching
+
+Pfad wird segmentweise verglichen:
+
+```
+/api/users/{id}
+```
+
+matcht:
+
+```
+/api/users/42
+```
+
+→ `routeParams["id"] = "42"`
+
+## 8.2 Condition‑Matching
+
+Eine Variante matcht, wenn:
+
+- Condition erfüllt ist  
+- oder keine Condition existiert (Fallback)
+
+---
+
+# 9. Hot Reload
+
+Der Server überwacht den Ordner `scan-folder` mit einem FileWatcher.
+
+Events:
+- `Changed`
+- `Created`
+- `Deleted`
+- `Renamed`
+
+Bei Änderungen:
+
+1. Alle `.api`‑Dateien werden neu eingelesen  
+2. Ressourcen werden ersetzt  
+3. Engine wird neu erzeugt  
+4. Routen werden ausgegeben  
+
+---
+
+# 10. PrintRoutes
+
+Beim Start und nach jedem Reload werden alle Routen ausgegeben:
+
+- Resource‑Name  
+- Methode  
+- Pfad  
+- Varianten  
+- Condition  
+- File‑Name oder Body‑Preview (40 Zeichen, ohne Newlines)
+
+Beispiel:
+
+```
+→ Variant 200  Condition: id=1  [file: users/1.json]
+→ Variant 404  Condition: (no condition)  [body: {"error": "not found"}]
+```
+
+---
+
+# 11. Fehlerbehandlung
+
+Parserfehler werden ausgegeben als:
+
+```
+Error in file 'users.api' at line 12:
+Message
+>> Zeileninhalt
+```
+
+---
+
+# 12. Beispiel‑API
+
+```
 GET /api/users/{id}
-
 Content-Type: application/json
-
-
 
 200 id=1 file
-
 users/1.json
 
-
-
 200 id=2 file
-
 users/2.json
 
-
-
 404
-
-{
-
-&#x20;   "error": "user not found"
-
-}
-
+{"error": "user not found"}
 ```
 
+---
 
-
-\\---
-
-
-
-\# \*\*End of Specification (v1.1)\*\*
-
-
-
-
+# Ende der Spezifikation
 
