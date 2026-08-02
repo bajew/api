@@ -478,11 +478,7 @@ public class RouteEngine
             var key = parts[0];
             var list = parts[2];
 
-            var m = Regex.Match(list, @"
-
-            \[(.*?)\]
-
-            ");
+            var m = Regex.Match(list, @"\[(.*?)\]");
 
             if (!m.Success)
                 return false;
@@ -560,7 +556,8 @@ public class RouteEngine
             text = text.Replace("{" + kv.Key + "}", kv.Value);
 
         foreach (var kv in variables)
-            text = text.Replace($"${kv.Key}", kv.Value);
+            text = text.Replace("{" + kv.Key + "}", kv.Value);
+
 
         return text;
     }
@@ -574,6 +571,9 @@ public class Program
 {
     public static void Main(string[] args)
     {
+        Console.OutputEncoding = Encoding.UTF8;
+        Console.InputEncoding = Encoding.UTF8;
+
         var builder = WebApplication.CreateBuilder(args);
 
         if (args.Length > 0)
@@ -773,10 +773,11 @@ public class Program
 @"Content-Type: application/json
 
 default-port    5050
-scan-folder     ./api
-file-root       ./responses
+scan-folder     ./
+file-root       ./
 
-projectName = ""Mock API""
+apiVersion  = 1
+projectName = Mock API
 
 This is a mock API project.");
         }
@@ -785,15 +786,50 @@ This is a mock API project.");
 
         if (!File.Exists(sampleApi))
         {
-            File.WriteAllText(sampleApi,
-@"GET /hello
+File.WriteAllText(sampleApi,
+@"# Minimal sample API showing all DSL features
+
+GET /demo/{id}/info
 Content-Type: application/json
 
+# Basic variant
 200
-{
-    ""message"": ""Hello world!""
-}
+{""msg"":""ok""}
+
+# Condition: id in list
+200 id in [2,3]
+{""msg"":""id is 2 or 3""}
+
+# File variant combining route parameter and project variable
+# In api.settings: apiVersion = v1
+# Example: GET /demo/5/info or GET /demo/9/info
+200 id in [5,9] file
+responses/{apiVersion}/demo{id}.json
+
+# Fallback
+404
+{""error"":""not found""}
+
+
+
+POST /demo/create
+Content-Type: application/json
+
+# Always returns created
+201
+{""msg"":""created""}
+
+
+
+DELETE /demo/delete
+Content-Type: application/json
+
+# Always returns deleted
+200
+{""msg"":""deleted""}
 ");
+
+
         }
 
         Console.WriteLine("Project initialized.");
